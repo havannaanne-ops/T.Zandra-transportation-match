@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>T. Zan's Transport Match</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap');
+
+        :root {
+            --pastel-blue: #A1C4FD;
+            --pastel-pink: #FFB7B2;
+            --pastel-yellow: #FDFD96;
+            --pastel-green: #B5EAD7;
+            --pastel-purple: #C7CEEA;
+            --text-dark: #4A4A4A;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            touch-action: none;
+            color: var(--text-dark);
+            height: 100vh;
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 30%, #a1c4fd 60%, #c2e9fb 100%);
+            position: relative;
+        }
+
+        /* --- BACKGROUND DECORATIONS --- */
+        .bg-decorations {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: -1; overflow: hidden;
+        }
+
+        .sun {
+            position: absolute; top: 5%; right: 8%; width: 120px; height: 120px;
+            background: radial-gradient(circle, #FFFde4 0%, #FDFD96 100%); border-radius: 50%;
+            box-shadow: 0 0 60px rgba(253, 253, 150, 0.9), 0 0 100px rgba(255, 255, 255, 0.5); 
+            transform: translateZ(0);
+        }
+
+        .cloud {
+            position: absolute; font-size: 60px; opacity: 0.6;
+            animation: drift linear infinite; filter: drop-shadow(0 10px 20px rgba(255,255,255,0.6));
+            transform: translateZ(0);
+        }
+        
+        .bird {
+            position: absolute; font-size: 25px; opacity: 0.6;
+            animation: fly linear infinite; transform: translateZ(0);
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.1));
+        }
+
+        .balloon {
+            position: absolute; font-size: 80px; opacity: 0.9;
+            animation: floatBalloon 40s linear infinite, bob 4s ease-in-out infinite alternate;
+            transform: translateZ(0); filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+        }
+
+        .mountains {
+            position: absolute; bottom: 15%; left: 0; width: 100%; height: 30%;
+            opacity: 0.4; z-index: 0;
+        }
+
+        @keyframes drift { 0% { transform: translateX(-200px) translateZ(0); } 100% { transform: translateX(110vw) translateZ(0); } }
+        @keyframes fly { 0% { transform: translate(110vw, 10vh) scaleX(-1) rotate(-10deg); } 100% { transform: translate(-100px, -10vh) scaleX(-1) rotate(-10deg); } }
+        @keyframes floatBalloon { 0% { left: -150px; } 100% { left: 110vw; } }
+        @keyframes sail { 0% { left: -100px; } 100% { left: 110vw; } }
+        @keyframes bob { 0% { transform: translateY(0) rotate(-2deg); } 100% { transform: translateY(-15px) rotate(2deg); } }
+
+        .sailboat {
+            position: absolute; bottom: 25px; font-size: 60px;
+            animation: sail 35s linear infinite, bob 3s ease-in-out infinite alternate;
+            transform-origin: bottom center; opacity: 0.9; z-index: 1;
+            filter: drop-shadow(0 5px 10px rgba(0,0,0,0.2));
+        }
+
+        .fish {
+            position: absolute; left: -100px; z-index: 1; opacity: 0.85;
+            animation: sail linear infinite, bob 2.5s ease-in-out infinite alternate;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.15));
+        }
+
+        .seaweed {
+            position: absolute; bottom: -10px; font-size: 40px; z-index: 2; opacity: 0.8;
+            animation: sway 4s ease-in-out infinite alternate; transform-origin: bottom center;
+        }
+        @keyframes sway { 0% { transform: rotate(-15deg); } 100% { transform: rotate(15deg); } }
+
+        .ocean-waves {
+            position: absolute; bottom: -5px; left: 0; width: 100%; min-width: 1000px;
+            animation: waveSlide 12s infinite linear alternate; transform: translateZ(0); z-index: 0;
+        }
+        @keyframes waveSlide { 0% { transform: translateX(0) translateZ(0); } 100% { transform: translateX(-5%) translateZ(0); } }
+
+        .bubble {
+            position: absolute; bottom: -20px; background: rgba(255, 255, 255, 0.5);
+            border: 2px solid rgba(255,255,255,0.8); border-radius: 50%;
+            animation: rise infinite ease-in; will-change: transform, opacity; z-index: 2;
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.5);
+        }
+        @keyframes rise {
+            0% { transform: translateY(0) scale(1) translateZ(0); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translateY(-110vh) scale(1.5) translateZ(0); opacity: 0; }
+        }
+
+        /* --- UI ELEMENTS --- */
+        #ui-layer {
+            display: none; justify-content: space-between; align-items: center;
+            padding: 12px 25px; background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(15px);
+            width: 95%; max-width: 900px; border-radius: 40px; margin-top: 15px;
+            border: 2px solid rgba(255,255,255,0.9); box-shadow: 0 10px 30px rgba(0,0,0,0.08), inset 0 0 20px rgba(255,255,255,0.5); z-index: 100;
+        }
+
+        .stats-container { display: flex; align-items: center; gap: 15px; font-size: 20px; font-weight: 800; flex-wrap: wrap; justify-content: center; }
+        .stat-box {
+            background: linear-gradient(to bottom, #ffffff, #f8f9fa); padding: 8px 20px; border-radius: 25px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05), inset 0 -2px 5px rgba(0,0,0,0.02); border: 2px solid var(--pastel-blue);
+            display: flex; align-items: center; gap: 5px; text-shadow: 1px 1px 0px white;
+        }
+
+        #lives-display { color: #ff4b4b; letter-spacing: 2px; }
+        #timer-display { color: var(--text-dark); transition: all 0.2s; }
+        #score-display { color: var(--pastel-purple); }
+
+        .btn-icon {
+            background: linear-gradient(135deg, var(--pastel-blue), #84A9E8); color: white; border: none; border-radius: 50%;
+            width: 45px; height: 45px; font-size: 20px; cursor: pointer; box-shadow: 0 5px 15px rgba(132, 169, 232, 0.4), 0 4px 0 #6B94D6;
+            transition: all 0.1s; display: flex; justify-content: center; align-items: center; text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        .btn-icon:active { transform: translateY(4px); box-shadow: 0 0 0 #6B94D6; }
+
+        /* --- GAME MECHANICS --- */
+        #game-canvas {
+            position: relative; width: 95vw; flex-grow: 1; max-width: 1000px;
+            margin: 15px 0; border-radius: 35px; overflow: hidden; display: none; 
+            background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.3), 0 15px 35px rgba(0,0,0,0.05);
+        }
+
+        .target-tag {
+            position: absolute; padding: 14px 28px; background: white; color: var(--text-dark);
+            border-radius: 25px; font-weight: 900; border: 4px solid var(--pastel-pink);
+            z-index: 5; font-size: 1.4rem; text-transform: lowercase; box-shadow: 0 8px 15px rgba(255, 183, 178, 0.4), 0 6px 0 var(--pastel-pink);
+            pointer-events: none; will-change: left, top; transform: translateZ(0); transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .target-tag.matched {
+            background: var(--pastel-green); color: #2d6a4f; border-color: #74c69d;
+            box-shadow: 0 8px 20px rgba(116, 198, 157, 0.4), 0 6px 0 #74c69d; transform: scale(1.1) rotate(-5deg) translateZ(0);
+        }
+
+        .vehicle-emoji {
+            position: absolute; font-size: 65px; cursor: grab; z-index: 20;
+            filter: drop-shadow(0 10px 8px rgba(0,0,0,0.15)); user-select: none; touch-action: none;
+            will-change: left, top, transform; transform: translateZ(0); 
+        }
+        .vehicle-emoji.dragging {
+            cursor: grabbing; transform: scale(1.2) rotate(5deg) translateZ(0);
+            z-index: 100; filter: drop-shadow(0 20px 15px rgba(0,0,0,0.25));
+        }
+
+        /* --- POWER-UPS & TRAPS --- */
+        .powerup-snowflake {
+            position: absolute; font-size: 55px; cursor: pointer; z-index: 50;
+            animation: driftDown 8s linear forwards, spinSlow 4s linear infinite;
+            filter: drop-shadow(0 0 20px rgba(255, 255, 255, 1));
+        }
+        @keyframes driftDown { 0% { top: -60px; left: calc(Math.random() * 80%); } 100% { top: 110%; left: calc(Math.random() * 80%); } }
+        @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        
+        #frost-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 450; opacity: 0;
+            box-shadow: inset 0 0 150px rgba(161, 196, 253, 0.9); border: 20px solid rgba(255,255,255,0.5);
+            transition: opacity 0.5s;
+        }
+
+        .ugly-fish {
+            position: absolute; font-size: 60px; cursor: pointer; z-index: 55;
+            filter: hue-rotate(90deg) saturate(400%) drop-shadow(0 0 20px rgba(0,255,0,0.8));
+        }
+        .anim-swim-right { animation: swimErratic 5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .anim-swim-left { animation: swimErraticReverse 5s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+        @keyframes swimErratic {
+            0% { transform: translate(-100px, 0) scaleX(-1) rotate(-15deg); left: 0; }
+            25% { transform: translate(30vw, -40px) scaleX(-1) rotate(15deg); }
+            50% { transform: translate(60vw, 40px) scaleX(-1) rotate(-10deg); }
+            100% { transform: translate(110vw, -20px) scaleX(-1) rotate(0deg); left: 0; }
+        }
+        @keyframes swimErraticReverse {
+            0% { transform: translate(110vw, 0) rotate(15deg); left: 0; }
+            25% { transform: translate(70vw, -40px) rotate(-15deg); }
+            50% { transform: translate(40vw, 40px) rotate(10deg); }
+            100% { transform: translate(-100px, -20px) rotate(0deg); left: 0; }
+        }
+
+        .penalty-text {
+            position: absolute; font-size: 40px; font-weight: 900; color: #ff4b4b;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.3), 0 0 20px rgba(255,255,255,0.8); z-index: 200; pointer-events: none;
+            animation: floatUpFade 1s ease-out forwards;
+        }
+
+        /* --- CONFETTI --- */
+        .confetti { position: absolute; width: 12px; height: 12px; z-index: 600; }
+        .confetti.endgame { animation: fall linear forwards; }
+        @keyframes fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti.mini { border-radius: 50%; animation: popFall cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        @keyframes popFall {
+            0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+            40% { transform: translate(var(--scatter-x), -60px) scale(1.2); opacity: 1; }
+            100% { transform: translate(var(--scatter-x), 150px) scale(0); opacity: 0; }
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translateY(0) scale(0.5); }
+            20% { transform: translateY(-20px) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-60px) scale(1); }
+        }
+
+        /* Buttons & Modals */
+        .btn {
+            padding: 16px 35px; font-size: 22px; cursor: pointer; border-radius: 35px;
+            border: none; color: white; font-weight: 900; 
+            background: linear-gradient(to bottom, #ffc4c0, var(--pastel-pink));
+            box-shadow: 0 8px 20px rgba(255, 183, 178, 0.4), 0 6px 0 #ff9999; 
+            text-transform: uppercase; transition: all 0.1s;
+            font-family: 'Nunito', sans-serif; width: 100%; text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        .btn:active { transform: translateY(6px); box-shadow: 0 0 0 #ff9999; }
+        .btn-green { background: linear-gradient(to bottom, #cbf3e2, var(--pastel-green)); box-shadow: 0 8px 20px rgba(181, 234, 215, 0.4), 0 6px 0 #74c69d; color: #2d6a4f;}
+        .btn-green:active { box-shadow: 0 0 0 #74c69d; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(10px);
+            z-index: 500; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+        .modal-box {
+            background: rgba(255,255,255,0.95); padding: 50px 40px; border-radius: 40px;
+            border: 4px solid white; box-shadow: 0 25px 50px rgba(0,0,0,0.15), inset 0 0 30px rgba(200,200,255,0.2);
+            max-width: 420px; width: 90%;
+        }
+        .title-main { font-size: 36px; color: var(--pastel-purple); margin-top: 0; margin-bottom: 25px; text-shadow: 2px 2px 0px rgba(0,0,0,0.05); line-height: 1.2;}
+
+        .setup-controls { display: flex; flex-direction: column; gap: 15px; margin-bottom: 35px; text-align: left; background: #f4f7f6; padding: 25px; border-radius: 25px; border: 2px solid #eef2f0;}
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 800; color: #666;}
+        input[type="number"] { width: 80px; padding: 10px; font-size: 18px; border-radius: 12px; border: 2px solid var(--pastel-blue); font-family: 'Nunito', sans-serif; font-weight: bold; text-align: center; color: var(--text-dark);}
+        input[type="number"]:disabled { background: #eee; border-color: #ccc; color: #999; }
+        
+        .switch { position: relative; display: inline-block; width: 56px; height: 32px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #dcdcdc; transition: .4s; border-radius: 34px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);}
+        .slider:before { position: absolute; content: ""; height: 24px; width: 24px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.2);}
+        input:checked + .slider { background-color: var(--pastel-green); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        /* Difficulty Selector Styles */
+        .diff-container { display: flex; gap: 10px; width: 100%; margin-top: 10px; }
+        .diff-btn {
+            flex: 1; padding: 10px; border-radius: 15px; border: 2px solid #ddd;
+            background: white; cursor: pointer; font-family: 'Nunito', sans-serif;
+            font-weight: 800; font-size: 16px; color: #aaa; transition: all 0.2s;
+        }
+        .diff-btn:hover { background: #f9f9f9; }
+        .diff-btn.active.easy { background: var(--pastel-green); border-color: #74c69d; color: #2d6a4f; box-shadow: 0 4px 10px rgba(116, 198, 157, 0.3);}
+        .diff-btn.active.medium { background: var(--pastel-yellow); border-color: #f4d03f; color: #9a7d0a; box-shadow: 0 4px 10px rgba(244, 208, 63, 0.3);}
+        .diff-btn.active.hard { background: var(--pastel-pink); border-color: #ff9999; color: #c0392b; box-shadow: 0 4px 10px rgba(255, 153, 153, 0.3);}
+
+        /* End Game Stats Box */
+        .end-stats-box {
+            font-size: 24px; font-weight: 800; color: var(--text-dark); 
+            margin-bottom: 35px; background: white; padding: 25px; 
+            border-radius: 25px; border: 3px dashed var(--pastel-blue);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+        .end-stats-box span { color: var(--pastel-purple); font-weight: 900; font-size: 32px; text-shadow: 1px 1px 0px rgba(0,0,0,0.05);}
+    </style>
+</head>
+<body>
+
+    <div class="bg-decorations" id="decor-container">
+        <div class="sun"></div>
+        
+        <svg class="mountains" viewBox="0 0 1000 300" preserveAspectRatio="none">
+            <path fill="#C7CEEA" d="M0,300 L0,150 Q100,50 200,120 T400,80 T600,150 T800,90 T1000,160 L1000,300 Z"></path>
+            <path fill="#A1C4FD" opacity="0.7" d="M0,300 L0,200 Q150,100 250,180 T500,120 T750,190 T1000,140 L1000,300 Z"></path>
+        </svg>
+
+        <div class="cloud" style="top: 8%; animation-duration: 45s; animation-delay: -10s;">☁️</div>
+        <div class="cloud" style="top: 15%; animation-duration: 60s; font-size: 45px; opacity: 0.5;">☁️</div>
+        <div class="cloud" style="top: 25%; animation-duration: 35s; animation-delay: -20s; font-size: 70px;">☁️</div>
+        <div class="bird" style="top: 12%; animation-duration: 20s;">🕊️</div>
+        <div class="bird" style="top: 18%; animation-duration: 25s; animation-delay: -8s; font-size: 20px;">🕊️</div>
+        <div class="balloon" style="top: 15%; animation-delay: -15s;">🎈</div>
+
+        <div class="fish" style="top: 30%; animation-duration: 25s; font-size: 45px;">🐠</div>
+        <div class="fish" style="top: 60%; animation-duration: 35s; animation-delay: -10s; font-size: 50px;">🐡</div>
+        <div class="fish" style="top: 45%; animation-duration: 28s; animation-delay: -5s; font-size: 40px;">🐟</div>
+        <div class="fish" style="top: 75%; animation-duration: 40s; animation-delay: -18s; font-size: 55px;">🐬</div>
+
+        <div class="sailboat">⛵</div>
+        <div class="seaweed" style="left: 10%;">🌿</div>
+        <div class="seaweed" style="left: 85%; animation-delay: -2s; font-size: 50px;">🌿</div>
+
+        <svg class="ocean-waves" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320">
+            <path fill="#ffffff" fill-opacity="0.3" d="M0,192L48,197.3C96,203,192,213,288,229.3C384,245,480,267,576,250.7C672,235,768,181,864,181.3C960,181,1056,235,1152,234.7C1248,235,1344,181,1392,154.7L1440,128L1440,320Z"></path>
+            <path fill="#ffffff" fill-opacity="0.5" d="M0,128L60,149.3C120,171,240,213,360,208C480,203,600,149,720,138.7C840,128,960,160,1080,181.3C1200,203,1320,213,1380,218.7L1440,224L1440,320Z"></path>
+        </svg>
+    </div>
+
+    <div id="frost-overlay"></div>
+
+    <div id="setup-screen" class="modal-overlay">
+        <div class="modal-box">
+            <h1 class="title-main">T. Zan's<br>Transport Match 🌊</h1>
+            <div class="setup-controls">
+                
+                <div style="display: flex; flex-direction: column; font-size: 20px; font-weight: 800; color: #666;">
+                    <span>Difficulty Level:</span>
+                    <div class="diff-container">
+                        <button class="diff-btn" onclick="setDifficulty(event, 'easy')">Easy</button>
+                        <button class="diff-btn active medium" onclick="setDifficulty(event, 'medium')">Medium</button>
+                        <button class="diff-btn" onclick="setDifficulty(event, 'hard')">Hard</button>
+                    </div>
+                </div>
+
+                <div class="toggle-row" style="margin-top: 10px; border-top: 2px dashed #ccc; padding-top: 15px;">
+                    <span>Use Timer?</span>
+                    <label class="switch"><input type="checkbox" id="timer-toggle" checked onchange="toggleTimeInput()"><span class="slider"></span></label>
+                </div>
+                <div class="toggle-row">
+                    <span>Seconds:</span>
+                    <input type="number" id="time-input" value="60" min="10" max="300">
+                </div>
+                <div class="toggle-row">
+                    <span>🎵 Music?</span>
+                    <label class="switch"><input type="checkbox" id="music-toggle" checked><span class="slider"></span></label>
+                </div>
+            </div>
+            <button class="btn btn-green" onclick="startGame()">▶ Play with T. Zan!</button>
+        </div>
+    </div>
+
+    <div id="ui-layer">
+        <div class="stats-container">
+            <div class="stat-box" id="lives-display">❤️❤️❤️</div>
+            <div class="stat-box" id="score-display">⭐ <span id="count">0</span>/10</div>
+            <div class="stat-box" id="timer-display">⏱️ 60s</div>
+        </div>
+        <button class="btn-icon" onclick="toggleFullScreen()" title="Full Screen">⛶</button>
+    </div>
+
+    <div id="game-canvas"></div>
+
+    <div id="game-over-screen" class="modal-overlay" style="display: none;">
+        <div class="modal-box">
+            <h1 id="over-msg" class="title-main" style="font-size: 45px; margin-bottom: 5px;"></h1>
+            <p id="over-sub" style="font-size: 22px; font-weight: 800; color: #888; margin-bottom: 25px;"></p>
+            
+            <div class="end-stats-box">
+                <div style="margin-bottom: 15px;">⭐ Score: <span id="final-score">0/10</span></div>
+                <div>⏱️ Time: <span id="final-time">0s</span></div>
+            </div>
+
+            <button class="btn btn-green" onclick="location.reload()">Play T. Zan's Game Again ↺</button>
+        </div>
+    </div>
+
+    <script>
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+
+        const decorContainer = document.getElementById('decor-container');
+        for(let i=0; i<12; i++) { 
+            let bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            let size = Math.random() * 35 + 10;
+            bubble.style.width = size + 'px'; bubble.style.height = size + 'px';
+            bubble.style.left = Math.random() * 100 + '%';
+            bubble.style.animationDuration = (Math.random() * 5 + 4) + 's';
+            bubble.style.animationDelay = (Math.random() * 5) + 's';
+            decorContainer.appendChild(bubble);
+        }
+
+        const items = [
+            { n: "bike", e: "🚲" }, { n: "bus", e: "🚌" }, { n: "car", e: "🚗" },
+            { n: "plane", e: "✈️" }, { n: "taxi", e: "🚕" }, { n: "train", e: "🚆" }, 
+            { n: "boat", e: "🚤" }, { n: "truck", e: "🚚" }, { n: "motorcycle", e: "🏍️" }, 
+            { n: "helicopter", e: "🚁" }
+        ];
+
+        let score = 0, lives = 3;
+        let gameActive = false, isFrozen = false;
+        let useTimer = true, timeRemaining = 0, timePlayed = 0;
+        let timerInterval, musicInterval, powerupTimeout, distractionTimeout, globalAnimFrame;
+        let ctx; 
+        const gameEntities = [];
+        const CONFETTI_COLORS = ['#A1C4FD', '#FFB7B2', '#FDFD96', '#B5EAD7', '#C7CEEA', '#FFFFFF'];
+        
+        let selectedDifficulty = 'medium';
+        let speedMultiplier = 1;
+
+        function setDifficulty(event, level) {
+            selectedDifficulty = level;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.classList.remove('active', 'easy', 'medium', 'hard');
+            });
+            event.target.classList.add('active', level);
+        }
+
+        function toggleTimeInput() {
+            document.getElementById('time-input').disabled = !document.getElementById('timer-toggle').checked;
+        }
+
+        function playSFX(freq, type, dur, vol = 0.05) {
+            if(!ctx) return;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            g.gain.setValueAtTime(vol, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + dur);
+        }
+
+        function updateHearts() {
+            let hearts = "";
+            for(let i=0; i<3; i++) hearts += (i < lives) ? "❤️" : "🤍";
+            document.getElementById('lives-display').innerText = hearts;
+        }
+
+        /* --- FREEZE SYSTEM --- */
+        function schedulePowerUp() {
+            if(!gameActive) return;
+            powerupTimeout = setTimeout(() => {
+                if(gameActive && !isFrozen) spawnFreezePowerUp();
+            }, Math.random() * 10000 + 15000); 
+        }
+
+        function spawnFreezePowerUp() {
+            const flake = document.createElement('div');
+            flake.className = 'powerup-snowflake'; flake.innerText = '❄️';
+            flake.style.left = Math.random() * 80 + 10 + '%';
+            document.getElementById('game-canvas').appendChild(flake);
+
+            flake.onclick = flake.ontouchstart = (e) => { e.preventDefault(); activateFreeze(flake); };
+            setTimeout(() => { if(flake.parentElement) flake.remove(); schedulePowerUp(); }, 8000);
+        }
+
+        function activateFreeze(flake) {
+            if(isFrozen) return;
+            isFrozen = true; flake.remove(); clearTimeout(powerupTimeout);
+            
+            playSFX(1200, 'sine', 0.6, 0.1); setTimeout(() => playSFX(1500, 'sine', 0.8, 0.1), 100);
+            document.getElementById('frost-overlay').style.opacity = '1';
+            document.getElementById('timer-display').style.color = '#A1C4FD'; 
+            
+            setTimeout(() => {
+                isFrozen = false;
+                document.getElementById('frost-overlay').style.opacity = '0';
+                document.getElementById('timer-display').style.color = 'var(--text-dark)';
+                if(gameActive) schedulePowerUp();
+            }, 5000);
+        }
+
+        /* --- DISTRACTION TRAP SYSTEM --- */
+        function scheduleDistraction() {
+            if(!gameActive) return;
+            distractionTimeout = setTimeout(() => {
+                if(gameActive) spawnDistraction();
+            }, Math.random() * 8000 + 8000); 
+        }
+
+        function spawnDistraction() {
+            const uglyFish = document.createElement('div');
+            uglyFish.className = 'ugly-fish ' + (Math.random() > 0.5 ? 'anim-swim-right' : 'anim-swim-left');
+            uglyFish.innerText = '🐟'; 
+            uglyFish.style.top = Math.random() * 50 + 20 + '%';
+            
+            document.getElementById('game-canvas').appendChild(uglyFish);
+
+            uglyFish.onclick = uglyFish.ontouchstart = (e) => { 
+                e.preventDefault(); 
+                activateTrap(uglyFish, e); 
+            };
+
+            setTimeout(() => { 
+                if(uglyFish.parentElement) uglyFish.remove(); 
+                if(gameActive) scheduleDistraction(); 
+            }, 5000);
+        }
+
+        function activateTrap(fish, e) {
+            fish.remove(); 
+            clearTimeout(distractionTimeout);
+            playSFX(150, 'sawtooth', 0.6, 0.15); 
+            
+            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            let cr = document.getElementById('game-canvas').getBoundingClientRect();
+            
+            const penaltyTxt = document.createElement('div');
+            penaltyTxt.className = 'penalty-text';
+            
+            if(useTimer) {
+                timeRemaining -= 5;
+                if(timeRemaining < 0) timeRemaining = 0;
+                
+                const tDisp = document.getElementById('timer-display');
+                tDisp.innerText = `⏱️ ${timeRemaining}s`;
+                tDisp.style.color = '#ff4b4b';
+                tDisp.style.transform = 'scale(1.3)';
+                setTimeout(() => {
+                    tDisp.style.color = timeRemaining <= 10 ? 'red' : 'var(--text-dark)';
+                    tDisp.style.transform = 'scale(1)';
+                }, 300);
+
+                penaltyTxt.innerText = '-5s!';
+            } else {
+                lives--;
+                updateHearts();
+                penaltyTxt.innerText = '-1 ❤️!';
+                if(lives <= 0) setTimeout(() => endGame(false, "Out of Hearts!"), 500);
+            }
+            
+            penaltyTxt.style.left = (clientX - cr.left - 20) + 'px';
+            penaltyTxt.style.top = (clientY - cr.top - 20) + 'px';
+            document.getElementById('game-canvas').appendChild(penaltyTxt);
+            setTimeout(() => penaltyTxt.remove(), 1000);
+
+            if(gameActive) scheduleDistraction();
+        }
+
+        /* --- CONFETTI SYSTEMS --- */
+        function triggerEndgameConfetti() {
+            for(let i=0; i<150; i++) {
+                let conf = document.createElement('div');
+                conf.className = 'confetti endgame';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.backgroundColor = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+                conf.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                conf.style.animationDelay = (Math.random() * 1) + 's';
+                document.body.appendChild(conf);
+            }
+        }
+
+        function triggerMatchConfetti(x, y) {
+            for(let i=0; i<30; i++) {
+                let conf = document.createElement('div');
+                conf.className = 'confetti mini';
+                conf.style.left = x + 'px';
+                conf.style.top = y + 'px';
+                conf.style.backgroundColor = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+                let scatterX = (Math.random() - 0.5) * 180; 
+                conf.style.setProperty('--scatter-x', scatterX + 'px');
+                conf.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's'; 
+                document.body.appendChild(conf);
+                setTimeout(() => { if(conf.parentElement) conf.remove() }, 1200);
+            }
+        }
+
+        function startGame() {
+            if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if(ctx.state === 'suspended') ctx.resume();
+
+            // Set Difficulty Speed Multiplier
+            if (selectedDifficulty === 'easy') speedMultiplier = 0.5;
+            else if (selectedDifficulty === 'hard') speedMultiplier = 1.8;
+            else speedMultiplier = 1; // medium
+
+            // Add Extra Fish for Hard Mode
+            if (selectedDifficulty === 'hard') {
+                const extraFishEmojis = ['🐠', '🐡', '🐟', '🐬', '🦈', '🐙'];
+                for(let i=0; i<5; i++) {
+                    let f = document.createElement('div');
+                    f.className = 'fish';
+                    f.innerText = extraFishEmojis[Math.floor(Math.random() * extraFishEmojis.length)];
+                    f.style.top = (Math.random() * 60 + 20) + '%';
+                    f.style.fontSize = (Math.random() * 20 + 35) + 'px';
+                    f.style.animationDuration = (Math.random() * 15 + 15) + 's'; // Fast swimming!
+                    f.style.animationDelay = '-' + (Math.random() * 20) + 's';
+                    decorContainer.appendChild(f);
+                }
+            }
+
+            useTimer = document.getElementById('timer-toggle').checked;
+            timeRemaining = parseInt(document.getElementById('time-input').value) || 60;
+            const useMusic = document.getElementById('music-toggle').checked;
+
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('ui-layer').style.display = 'flex';
+            document.getElementById('game-canvas').style.display = 'block';
+
+            gameActive = true; isFrozen = false;
+            score = 0; lives = 3; timePlayed = 0;
+            updateHearts();
+            document.getElementById('score-display').innerHTML = `⭐ <span id="count">0</span>/${items.length}`;
+
+            schedulePowerUp();
+            scheduleDistraction();
+
+            const timerEl = document.getElementById('timer-display');
+            if(useTimer) {
+                timerEl.innerText = `⏱️ ${timeRemaining}s`;
+            } else {
+                timerEl.innerText = "⏱️ ∞";
+            }
+            
+            timerInterval = setInterval(() => {
+                if(!gameActive || isFrozen) return; 
+                timePlayed++; 
+                
+                if(useTimer) {
+                    timeRemaining--;
+                    timerEl.innerText = `⏱️ ${timeRemaining}s`;
+                    if(timeRemaining <= 10) timerEl.style.color = 'red';
+                    if(timeRemaining <= 0) {
+                        clearInterval(timerInterval);
+                        endGame(false, "Time's Up!");
+                    }
+                }
+            }, 1000);
+
+            items.forEach(item => spawn(item));
+            globalAnimFrame = requestAnimationFrame(masterGameLoop);
+            
+            if(useMusic) {
+                const funMelody = [ 523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 698.46, 880.00, 1174.66, 880.00, 698.46 ];
+                let noteIdx = 0;
+                musicInterval = setInterval(() => {
+                    if(gameActive) {
+                        playSFX(funMelody[noteIdx], 'square', 0.15, 0.015); 
+                        noteIdx = (noteIdx + 1) % funMelody.length;
+                    }
+                }, 250); 
+            }
+        }
+
+        function spawn(item) {
+            const tag = document.createElement('div');
+            tag.className = 'target-tag'; tag.innerText = item.n;
+            document.getElementById('game-canvas').appendChild(tag);
+
+            const v = document.createElement('div');
+            v.className = 'vehicle-emoji'; v.innerText = item.e;
+            document.getElementById('game-canvas').appendChild(v);
+
+            // Apply speed multiplier to the random velocities!
+            const entity = {
+                itemData: item, tag: tag, v: v, done: false, dragging: false,
+                tx: Math.random() * 70 + 5, ty: Math.random() * 80 + 5,
+                tdx: ((Math.random() - 0.5) * 0.15) * speedMultiplier, 
+                tdy: ((Math.random() - 0.5) * 0.15) * speedMultiplier,
+                vx: Math.random() * 80 + 5, vy: Math.random() * 80 + 5,
+                vdx: ((Math.random() - 0.5) * 0.3) * speedMultiplier, 
+                vdy: ((Math.random() - 0.5) * 0.3) * speedMultiplier,
+                offsetX: 0, offsetY: 0
+            };
+
+            tag.style.left = entity.tx + '%'; tag.style.top = entity.ty + '%';
+            v.style.left = entity.vx + '%'; v.style.top = entity.vy + '%';
+            gameEntities.push(entity);
+
+            const onStart = (e) => {
+                if(entity.done || !gameActive) return;
+                entity.dragging = true;
+                v.classList.add('dragging');
+                let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                let r = v.getBoundingClientRect();
+                entity.offsetX = clientX - r.left; entity.offsetY = clientY - r.top;
+                if(e.cancelable) e.preventDefault();
+            };
+
+            const onMove = (e) => {
+                if(!entity.dragging) return;
+                let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                let clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                let cr = document.getElementById('game-canvas').getBoundingClientRect();
+                v.style.left = (clientX - cr.left - entity.offsetX) + 'px';
+                v.style.top = (clientY - cr.top - entity.offsetY) + 'px';
+            };
+
+            const onEnd = () => {
+                if(!entity.dragging) return;
+                entity.dragging = false;
+                v.classList.remove('dragging');
+                
+                const vR = v.getBoundingClientRect();
+                const tR = tag.getBoundingClientRect();
+                
+                if(!(vR.right < tR.left || vR.left > tR.right || vR.bottom < tR.top || vR.top > tR.bottom)) {
+                    entity.done = true; v.style.display = "none"; 
+                    tag.classList.add('matched'); tag.innerHTML = "🌟 " + item.n;
+                    
+                    triggerMatchConfetti(tR.left + (tR.width/2), tR.top + (tR.height/2));
+
+                    score++; document.getElementById('count').innerText = score;
+                    playSFX(600, 'square', 0.2, 0.08); 
+                    
+                    if(score === items.length) endGame(true, "You are a Star!");
+                } else {
+                    playSFX(150, 'sawtooth', 0.4, 0.1);
+                    lives--; updateHearts();
+                    
+                    let cr = document.getElementById('game-canvas').getBoundingClientRect();
+                    entity.vx = ((vR.left - cr.left) / cr.width) * 100;
+                    entity.vy = ((vR.top - cr.top) / cr.height) * 100;
+                    
+                    v.style.transform = "translateX(-10px)";
+                    setTimeout(() => v.style.transform = "translateX(10px)", 100);
+                    setTimeout(() => v.style.transform = "translateX(0)", 200);
+
+                    if(lives <= 0) endGame(false, "Out of Hearts!");
+                }
+            };
+
+            v.addEventListener('touchstart', onStart, {passive: false});
+            window.addEventListener('touchmove', onMove, {passive: false});
+            window.addEventListener('touchend', onEnd);
+            v.addEventListener('mousedown', onStart);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+        }
+
+        function masterGameLoop() {
+            if(!gameActive) return;
+
+            if(!isFrozen) {
+                for(let i = 0; i < gameEntities.length; i++) {
+                    let e = gameEntities[i];
+                    if(!e.done) {
+                        e.tx += e.tdx; e.ty += e.tdy;
+                        if(e.tx < 2 || e.tx > 80) e.tdx *= -1; 
+                        if(e.ty < 2 || e.ty > 85) e.tdy *= -1;
+                        e.tag.style.left = e.tx + '%'; e.tag.style.top = e.ty + '%';
+                    }
+                    if(!e.dragging && !e.done) {
+                        e.vx += e.vdx; e.vy += e.vdy;
+                        if(e.vx < 2 || e.vx > 85) e.vdx *= -1; 
+                        if(e.vy < 2 || e.vy > 85) e.vdy *= -1;
+                        e.v.style.left = e.vx + '%'; e.v.style.top = e.vy + '%';
+                    }
+                }
+            }
+            globalAnimFrame = requestAnimationFrame(masterGameLoop);
+        }
+
+        function endGame(win, reason) {
+            gameActive = false;
+            clearInterval(timerInterval); clearInterval(musicInterval); 
+            clearTimeout(powerupTimeout); clearTimeout(distractionTimeout);
+            cancelAnimationFrame(globalAnimFrame);
+            
+            document.getElementById('frost-overlay').style.opacity = '0';
+            document.querySelectorAll('.powerup-snowflake, .ugly-fish').forEach(el => el.remove());
+
+            const screen = document.getElementById('game-over-screen');
+            const msg = document.getElementById('over-msg');
+            const sub = document.getElementById('over-sub');
+            
+            document.getElementById('final-score').innerText = `${score}/${items.length}`;
+            document.getElementById('final-time').innerText = `${timePlayed}s`;
+
+            screen.style.display = 'flex';
+            sub.innerText = reason;
+            
+            if(win) {
+                msg.innerText = "YAY! YOU WIN! 🎉";
+                msg.style.color = "var(--pastel-green)";
+                triggerEndgameConfetti(); 
+                playSFX(800, 'sine', 0.2, 0.1); 
+                setTimeout(()=>playSFX(1000, 'sine', 0.4, 0.1), 250);
+                setTimeout(()=>playSFX(1200, 'sine', 0.6, 0.1), 500);
+            } else {
+                msg.innerText = "OH NO! 😢";
+                msg.style.color = "#ff4b4b";
+                playSFX(200, 'sawtooth', 0.8, 0.1);
+            }
+        }
+    </script>
+</body>
+</html>
